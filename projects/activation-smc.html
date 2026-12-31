@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ActivationSMC — Drake Brown</title>
+  <meta name="description" content="Interactive demo of ActivationSMC: sequential Monte Carlo for choosing where and how strongly to steer a language model.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>∂</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body class="project-page">
+
+  <nav class="project-nav">
+    <a href="../index.html#projects" class="back-link">&larr; Back to Portfolio</a>
+    <span class="project-nav__title">ActivationSMC</span>
+  </nav>
+
+  <section class="project-hero project-hero--compact">
+    <div class="project-hero__overlay">
+      <h1>ActivationSMC</h1>
+      <p class="project-hero__tagline">Choosing where to steer a language model, and how hard, with a population of candidates instead of a greedy search.</p>
+    </div>
+  </section>
+
+  <!-- Demo -->
+  <section class="project-section project-section--first">
+    <div class="results-container">
+      <h2>Watch the search</h2>
+      <p class="results-description">Activation steering changes a language model's behavior by nudging its internal activations. You have to choose which layers to nudge and how hard. Each blue dot below is one complete choice, and brighter areas earn a higher reward.</p>
+      <div class="demo-canvas">
+        <div class="canvas-placeholder">
+          <canvas data-canvas-id="asmc-demo" role="img" aria-label="Map of reward by intervention layer and steering strength. A population of configurations moves toward the brightest peak, near layer 23 and strength 0.83, while greedy tuning stays at a lower peak at layer 8."></canvas>
+        </div>
+      </div>
+      <div class="demo-legend">
+        <span><i style="background:#78b8ec"></i>Configurations in the population</span>
+        <span><i style="border:2px solid #fff"></i>Best found by ActivationSMC</span>
+        <span><i style="background:#c86888;border-radius:0;transform:rotate(45deg) scale(.85)"></i>Greedy tuning's answer</span>
+      </div>
+      <div class="demo-panel">
+        <div class="slider-controls">
+          <div class="slider-group">
+            <label for="asmc-particles">Population</label>
+            <input type="range" id="asmc-particles" min="8" max="96" step="8" value="48">
+            <output id="asmc-particles-out" for="asmc-particles">48</output>
+          </div>
+          <div class="slider-group">
+            <label for="asmc-temp">Temperature</label>
+            <input type="range" id="asmc-temp" min="0.03" max="0.3" step="0.01" value="0.05">
+            <output id="asmc-temp-out" for="asmc-temp">0.05</output>
+          </div>
+          <div><button type="button" class="btn btn--primary" id="asmc-run">Run again</button></div>
+        </div>
+        <dl class="demo-readout">
+          <dt>Step</dt><dd id="asmc-phase">&ndash;</dd>
+          <dt>ActivationSMC</dt><dd id="asmc-best">&ndash;</dd>
+          <dt>Greedy tuning</dt><dd id="asmc-greedy">&ndash;</dd>
+          <dt>Rewards evaluated</dt><dd id="asmc-evals">&ndash;</dd>
+        </dl>
+      </div>
+      <p class="demo-note">The reward map is made up for illustration, but the sampler running on it is real. Greedy tuning picks the best layer at a default strength of 0.5, then tunes the strength there, so it never sees the taller peak at layer 23. It uses only 53 evaluations. With one layer you could simply try everything; the joint search matters when several layers interact and the number of combinations explodes. Try a small population to see the search miss.</p>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section class="project-section project-section--math reveal">
+    <div class="equation-card">
+      <div class="equation-card__inner">
+        <div>
+          <h2>Method</h2>
+          <p>A configuration $\theta$ lists the layers to steer and the parameters at each one. We want the $\theta$ with the highest task reward $J(\theta)$, which we can only measure by running the model. ActivationSMC samples from a distribution that favors high reward:</p>
+          <div class="equation-block">
+            $$\pi_m(\theta) \;\propto\; \nu_0(\theta)\, \exp\!\bigl(\tau_m \hat J_m(\theta)\bigr)$$
+          </div>
+          <p>As $\tau_m$ grows, the population concentrates on the best configurations. No gradients are needed, so the reward can be anything you can score.</p>
+        </div>
+        <div>
+          <p><strong>Reweight.</strong> Score each configuration. The step size is chosen so the effective sample size stays above a set fraction of the population.</p>
+          <p><strong>Resample.</strong> Copy strong configurations and drop weak ones.</p>
+          <p><strong>Mutate.</strong> Propose nearby or entirely new configurations, and accept them with a Metropolis&ndash;Hastings test.</p>
+          <p><strong>Raise fidelity.</strong> Early rounds score on a small set of examples; later rounds use more. The demo above skips this part.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section class="project-section project-section--results reveal">
+    <div class="results-container">
+      <h2>Results</h2>
+      <p class="results-description">Steering four layers at once is where native tuning struggles. ActivationSMC improves held-out accuracy in 11 of 12 settings, by 9.7 points on average and by up to 28.9 points.</p>
+      <p class="table-caption">Held-out accuracy (%) when steering four layers. The higher value in each row is highlighted.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Four-layer steering results">
+        <table class="data-table">
+          <thead><tr><th scope="col" class="is-text">Benchmark</th><th scope="col" class="is-text">Model</th><th scope="col" class="is-text">Steering method</th><th scope="col">Native tuning</th><th scope="col">ActivationSMC</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">AMBER</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">CAA</td><td>61.9</td><td class="is-best">74.4</td></tr>
+            <tr><th scope="row">AMBER</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">COLD-Steer</td><td>54.3</td><td class="is-best">73.9</td></tr>
+            <tr><th scope="row">AMBER</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">Spherical Steering</td><td>69.0</td><td class="is-best">76.1</td></tr>
+            <tr><th scope="row">AMBER</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">CAA</td><td>85.1</td><td class="is-best">88.2</td></tr>
+            <tr><th scope="row">AMBER</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">COLD-Steer</td><td>59.3</td><td class="is-best">88.2</td></tr>
+            <tr><th scope="row">AMBER</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">Spherical Steering</td><td>83.2</td><td class="is-best">86.5</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">CAA</td><td>68.9</td><td class="is-best">72.8</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">COLD-Steer</td><td>64.9</td><td class="is-best">74.4</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">LLaVA-1.5-7B</td><td class="is-text">Spherical Steering</td><td>72.8</td><td class="is-best">75.1</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">CAA</td><td>82.4</td><td class="is-best">83.9</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">COLD-Steer</td><td>58.7</td><td class="is-best">83.9</td></tr>
+            <tr><th scope="row">R-Bench</th><td class="is-text">Qwen2.5-VL-7B</td><td class="is-text">Spherical Steering</td><td class="is-best">83.1</td><td>82.9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="demo-note">With a single steered layer the average gain is smaller, at 3.0 points. Results also cover TruthfulQA and text-to-image generation with Stable Diffusion 3.5; see the paper for those and for confidence intervals.</p>
+      <p class="demo-note">Joint work with Yuhao Huang (equal contribution), Xin T. Tong, and Bao Wang. Accepted at ICLR 2027.</p>
+    </div>
+  </section>
+
+  <!-- Links -->
+  <section class="project-section project-section--links reveal">
+    <div class="links-container">
+      <h2>Resources</h2>
+      <div class="link-grid">
+        <a href="https://arxiv.org/abs/2612.29686" class="link-card" target="_blank" rel="noopener">arXiv</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="../js/main.js"></script>
+  <script src="../js/project-activation-smc.js"></script>
+</body>
+</html>
