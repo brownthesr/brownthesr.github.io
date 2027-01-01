@@ -10,74 +10,66 @@
   var SAT_GRAY = '122,112,96';   // muted, picks up bg-secondary tone
 
   var COLORS = {
-    agentic:    GOLD,
+    steering:   GOLD,
+    llm:        GOLD,
     generative: GOLD,
     dynamical:  GOLD,
-    gnn:        GOLD,
     sat:        SAT_GRAY,
   };
 
   // Hubs: target relative positions in [0,1]^2 (top = small y).
-  // Agentic Systems and Generative Modeling clustered toward the top.
+  // Steering and LLM Agents clustered toward the top.
   var HUBS = [
-    { id: 'agentic',    label: 'Agentic Systems / RL', tx: 0.28, ty: 0.18, color: COLORS.agentic,    r: 18 },
-    { id: 'generative', label: 'Generative Modeling',  tx: 0.72, ty: 0.18, color: COLORS.generative, r: 18 },
-    { id: 'dynamical',  label: 'Dynamical Systems',    tx: 0.25, ty: 0.78, color: COLORS.dynamical,  r: 17 },
-    { id: 'gnn',        label: 'GNNs',                 tx: 0.78, ty: 0.78, color: COLORS.gnn,        r: 16 },
+    { id: 'steering',   label: 'Steering',             tx: 0.28, ty: 0.18, color: COLORS.steering,   r: 19 },
+    { id: 'llm',        label: 'LLM Agents',           tx: 0.72, ty: 0.18, color: COLORS.llm,        r: 18 },
+    { id: 'generative', label: 'Generative Modeling',  tx: 0.25, ty: 0.78, color: COLORS.generative, r: 17 },
+    { id: 'dynamical',  label: 'Dynamics & Graphs',    tx: 0.78, ty: 0.78, color: COLORS.dynamical,  r: 16 },
   ];
 
   // Satellite nodes. Each lists which hubs it connects to.
   // `links` (optional) lists other satellite labels this node also connects to.
   var SATS = [
+    // Steering
+    { label: 'Activation Steering', hubs: ['steering', 'llm'], links: ['Hidden States'] },
+    { label: 'Sequential Monte Carlo', hubs: ['steering'], links: ['MCMC'] },
+    { label: 'MCMC', hubs: ['steering'], links: ['Parallel Tempering'] },
+    { label: 'Parallel Tempering', hubs: ['steering'] },
+    { label: 'Guidance', hubs: ['steering', 'generative'], links: ['Diffusion'] },
+    { label: 'Reward Tilting', hubs: ['steering'], links: ['Sequential Monte Carlo'] },
+    { label: 'Black-Box Opt.', hubs: ['steering'], links: ['Multi-Fidelity'] },
+    { label: 'Multi-Fidelity', hubs: ['steering'] },
+    { label: 'Rare Events', hubs: ['steering', 'dynamical'] },
+    { label: 'Source Space', hubs: ['steering', 'generative'], links: ['Parallel Tempering'] },
+
+    // LLM agents
+    { label: 'Agent-as-a-Judge', hubs: ['llm'], links: ['Confirmation Bias', 'Tool Use'] },
+    { label: 'Confirmation Bias', hubs: ['llm'], links: ['Over-trust'] },
+    { label: 'Over-trust', hubs: ['llm'] },
+    { label: 'Hidden States', hubs: ['llm', 'steering'] },
+    { label: 'Tool Use', hubs: ['llm'] },
+    { label: 'Robustness', hubs: ['llm'], links: ['Agent-as-a-Judge'] },
+    { label: 'Truthfulness', hubs: ['llm', 'steering'], links: ['Activation Steering'] },
+    { label: 'Transformers', hubs: ['llm'], links: ['Hidden States'] },
+    { label: 'Multi-Agent', hubs: ['llm', 'dynamical'], links: ['Optimal Control'] },
+
     // Generative
-    { label: 'ODEs',                hubs: ['generative', 'dynamical'], links: ['Neural ODEs'] },
-    { label: 'PDEs',                hubs: ['generative', 'dynamical'], links: ['Neural Operators'] },
-    { label: 'SDEs',                hubs: ['generative', 'dynamical'], links: ['Drifting', 'Diffusion'] },
-    { label: 'Diffusion',           hubs: ['generative'],              links: ['Score Matching', 'Flow Maps'] },
-    { label: 'Flow Maps',           hubs: ['generative'],              links: ['Optimal Transport'] },
-    { label: 'MCMC Sampling',       hubs: ['generative'],              links: ['Score Matching'] },
-    { label: 'Drifting',            hubs: ['generative'],              links: ['Optimal Control'] },
-    { label: 'Optimal Transport',   hubs: ['generative'],              links: ['Wasserstein'] },
-    { label: 'Score Matching',      hubs: ['generative'] },
-    { label: 'Variational Infer.',  hubs: ['generative'],              links: ['MCMC Sampling'] },
-    { label: 'Wasserstein',         hubs: ['generative'] },
-    { label: 'Latent Dynamics',     hubs: ['generative', 'dynamical'] },
+    { label: 'Drifting Models', hubs: ['generative'], links: ['One-Step Models'] },
+    { label: 'One-Step Models', hubs: ['generative'], links: ['Flow Matching'] },
+    { label: 'Flow Matching', hubs: ['generative'], links: ['Optimal Transport'] },
+    { label: 'Diffusion', hubs: ['generative'], links: ['SDEs'] },
+    { label: 'Optimal Transport', hubs: ['generative'] },
+    { label: 'Spectral Analysis', hubs: ['generative', 'dynamical'], links: ['Drifting Models'] },
+    { label: 'SDEs', hubs: ['generative', 'dynamical'] },
 
-    // Agentic
-    { label: 'Multi-agent Opt.',    hubs: ['agentic'],                 links: ['Game Theory'] },
-    { label: 'Adversarial Robust.', hubs: ['agentic', 'gnn'] },
-    { label: 'Long Horizon',        hubs: ['agentic'],                 links: ['Credit Assignment', 'Hierarchical RL'] },
-    { label: 'Policy Gradients',    hubs: ['agentic'] },
-    { label: 'Exploration',         hubs: ['agentic'] },
-    { label: 'Game Theory',         hubs: ['agentic'] },
-    { label: 'Credit Assignment',   hubs: ['agentic'] },
-    { label: 'Hierarchical RL',     hubs: ['agentic'] },
-    { label: 'Inverse RL',          hubs: ['agentic'],                 links: ['Optimal Control'] },
-    { label: 'World Models',        hubs: ['agentic', 'generative'],   links: ['Latent Dynamics'] },
-
-    // Dynamical
-    { label: 'Optimal Control',     hubs: ['dynamical', 'agentic'],    links: ['Hamiltonian'] },
-    { label: 'Neural ODEs',         hubs: ['dynamical', 'generative'] },
-    { label: 'Equation Free',       hubs: ['dynamical'] },
-    { label: 'Equivariance',        hubs: ['dynamical', 'gnn'],        links: ['Symmetry', 'Lie Groups'] },
-    { label: 'Symmetry',            hubs: ['dynamical', 'gnn'],        links: ['Lie Groups'] },
-    { label: 'Fixed Point',         hubs: ['dynamical'],               links: ['Stability'] },
-    { label: 'Bifurcation',         hubs: ['dynamical'],               links: ['Stability'] },
-    { label: 'Koopman',             hubs: ['dynamical'],               links: ['Spectral Theory'] },
-    { label: 'Hamiltonian',         hubs: ['dynamical'] },
-    { label: 'Stability',           hubs: ['dynamical'] },
-    { label: 'Lie Groups',          hubs: ['dynamical', 'gnn'] },
-    { label: 'Manifolds',           hubs: ['dynamical', 'gnn'],        links: ['Geometric DL'] },
-
-    // GNNs
-    { label: 'Message Passing',     hubs: ['gnn'] },
-    { label: 'Graphs',              hubs: ['gnn'] },
-    { label: 'Spectral Theory',     hubs: ['gnn'] },
-    { label: 'Geometric DL',        hubs: ['gnn'],                     links: ['Equivariance'] },
-    { label: 'Attention',           hubs: ['gnn'],                     links: ['Message Passing'] },
-    { label: 'Over-smoothing',      hubs: ['gnn'] },
-    { label: 'Heterophily',         hubs: ['gnn'] },
-    { label: 'Neural Operators',    hubs: ['gnn', 'generative'] },
+    // Dynamics and graphs
+    { label: 'Optimal Control', hubs: ['dynamical', 'steering'] },
+    { label: 'Neural ODEs', hubs: ['dynamical', 'generative'], links: ['Equivariance'] },
+    { label: 'Equivariance', hubs: ['dynamical'] },
+    { label: 'Equation-Free', hubs: ['dynamical'], links: ['Epidemics'] },
+    { label: 'Epidemics', hubs: ['dynamical'] },
+    { label: 'GNNs', hubs: ['dynamical'], links: ['Message Passing', 'Epidemics'] },
+    { label: 'Message Passing', hubs: ['dynamical'] },
+    { label: 'Community Detection', hubs: ['dynamical'], links: ['GNNs'] },
   ];
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }

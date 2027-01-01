@@ -2,7 +2,7 @@
 
 Applied Mathematics PhD @ University of Utah. Previously BS Computational Mathematics @ BYU.
 
-Building controllable generative systems through dynamics, geometry, and learning — generative models, neural ODEs, GNNs, equivariant deep learning, optimal control, and agentic systems.
+Building controllable generative systems through dynamics, geometry, and learning — steering generative and language models, LLM agent evaluation, one-step generative models, optimal control, and GNNs.
 
 - 🌐 **Portfolio** → [brownthesr.github.io](https://brownthesr.github.io)
 - 📄 **Google Scholar** → [Drake Brown](https://scholar.google.com/citations?user=BEqMd74AAAAJ&hl=en)
@@ -20,7 +20,7 @@ Building controllable generative systems through dynamics, geometry, and learnin
 
 ## Currently
 
-PhD student at Utah working on accelerated training for one-step generative models, steering pretrained generators via parallel-tempering MCMC over source latents, and equivariant neural ODEs for chaotic dynamical systems.
+PhD student at Utah working on steering language models and pretrained generators with Monte Carlo methods, the reliability of LLM agents as judges, and faster training for one-step generative models.
 
 ## Background
 
